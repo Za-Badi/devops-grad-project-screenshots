@@ -1,0 +1,55 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass123
+      MYSQL_DATABASE: ecommerce
+    # ports:
+    #   - "3306:3306"
+    volumes:
+      - ./mysql/init:/docker-entrypoint-initdb.d
+
+  identity-api:
+    image: identity-api
+    container_name: identity-api
+    depends_on:
+      - mysql
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__MySQL: Server=mysql;Port=3306;Database=ecommerce;User=root;Password=rootpass123;
+      Jwt__Issuer: ecommerce
+      Jwt__Audience: ecommerce-users
+      Jwt__Key: ThisIsASuperSecretKeyThatIsLongEnough123!
+
+  catalog-api:
+    image: catalog-api
+    container_name: catalog-api
+    depends_on:
+      - mysql
+    ports:
+      - "8081:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__MySQL: Server=mysql;Port=3306;Database=ecommerce;User=root;Password=rootpass123;
+      Jwt__Issuer: ecommerce
+      Jwt__Audience: ecommerce-users
+      Jwt__Key: ThisIsASuperSecretKeyThatIsLongEnough123!
+
+  order-api:
+    image: order-api
+    container_name: order-api
+    depends_on:
+      - mysql
+      - catalog-api
+    ports:
+      - "8082:8080"
+    environment:
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__MySQL: Server=mysql;Port=3306;Database=ecommerce;User=root;Password=rootpass123;
+      Jwt__Issuer: ecommerce
+      Jwt__Audience: ecommerce-users
+      Jwt__Key: ThisIsASuperSecretKeyThatIsLongEnough123!
+      CatalogApi__BaseUrl: http://catalog-api:8080
